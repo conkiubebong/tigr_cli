@@ -1,0 +1,82 @@
+"""Help text formatting for the cli module."""
+
+
+def _pad(s: str, width: int) -> str:
+    result: str = s
+    while len(result) < width:
+        result += " "
+    return result
+
+
+def _join_strs(parts: list[str], sep: str) -> str:
+    result: str = ""
+    i: int = 0
+    while i < len(parts):
+        if i > 0:
+            result += sep
+        result += parts[i]
+        i += 1
+    return result
+
+
+def format_help(cmd, path: list[str]) -> str:
+    """Return a formatted help string for the given command."""
+    lines: list[str] = []
+
+    usage_parts: list[str] = []
+    for part in path:
+        usage_parts.append(part)
+    if len(cmd.options) > 0:
+        usage_parts.append("[options]")
+    for arg in cmd.args:
+        if arg.required:
+            usage_parts.append("<" + arg.name + ">")
+        else:
+            usage_parts.append("[" + arg.name + "]")
+    if len(cmd.subcommands) > 0:
+        usage_parts.append("[subcommand]")
+
+    lines.append("Usage: " + _join_strs(usage_parts, " "))
+
+    if cmd.help != "":
+        lines.append("")
+        lines.append(cmd.help)
+
+    if len(cmd.args) > 0:
+        lines.append("")
+        lines.append("Arguments:")
+        for arg in cmd.args:
+            hint: str = "  " + _pad(arg.name, 16)
+            if arg.help != "":
+                hint += arg.help
+            if not arg.required:
+                hint += " [optional]"
+            lines.append(hint)
+
+    if len(cmd.options) > 0:
+        lines.append("")
+        lines.append("Options:")
+        for opt in cmd.options:
+            if opt.short != "":
+                flag_str: str = "--" + opt.name + ", -" + opt.short
+            else:
+                flag_str = "--" + opt.name
+            if not opt.is_flag:
+                flag_str += " VALUE"
+            hint = "  " + _pad(flag_str, 24)
+            if opt.help != "":
+                hint += opt.help
+            if opt.default != "":
+                hint += " [default: " + opt.default + "]"
+            lines.append(hint)
+
+    if len(cmd.subcommands) > 0:
+        lines.append("")
+        lines.append("Subcommands:")
+        for sub in cmd.subcommands:
+            hint = "  " + _pad(sub.name, 16)
+            if sub.help != "":
+                hint += sub.help
+            lines.append(hint)
+
+    return _join_strs(lines, "\n")

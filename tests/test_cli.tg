@@ -1,0 +1,153 @@
+"""Tests for the tigr-cli module. Run with: daomai run --strict --path . tests\test_cli.tg"""
+
+import sys
+from cli import Command, ParseResult, parse, format_help, make_argv
+
+
+def test_1_flag_parse() -> bool:
+    """Test 1: --verbose flag sets options["verbose"] = "true"."""
+    root: Command = Command("root", "test command")
+    root.add_option("verbose", "v", "enable verbose output", "", True, False)
+    result: ParseResult = parse(root, ["--verbose"])
+    return result.options["verbose"] == "true"
+
+
+def test_2_option_with_value() -> bool:
+    """Test 2: --output file.txt sets options["output"] = "file.txt"."""
+    root: Command = Command("root", "test command")
+    root.add_option("output", "o", "output file", "", False, False)
+    result: ParseResult = parse(root, ["--output", "file.txt"])
+    return result.options["output"] == "file.txt"
+
+
+def test_3_short_option() -> bool:
+    """Test 3: -o file.txt same as --output file.txt."""
+    root: Command = Command("root", "test command")
+    root.add_option("output", "o", "output file", "", False, False)
+    result: ParseResult = parse(root, ["-o", "file.txt"])
+    return result.options["output"] == "file.txt"
+
+
+def test_4_positional_arg() -> bool:
+    """Test 4: positional arg sets args["file"] = "myfile.tg"."""
+    root: Command = Command("root", "test command")
+    root.add_subcommand("run", "run a source file")
+    root.subcommands[0].add_arg("file", "source file to run", True)
+    result: ParseResult = parse(root, ["run", "myfile.tg"])
+    return result.args["file"] == "myfile.tg"
+
+
+def test_5_subcommand_routing() -> bool:
+    """Test 5: remote add origin url → command_path = ["root", "remote", "add"]."""
+    root: Command = Command("root", "test command")
+    root.add_subcommand("remote", "manage remotes")
+    root.subcommands[0].add_subcommand("add", "add a remote")
+    root.subcommands[0].subcommands[0].add_arg("name", "remote name", True)
+    root.subcommands[0].subcommands[0].add_arg("url", "remote url", True)
+    result: ParseResult = parse(root, ["remote", "add", "origin", "url"])
+    path: list[str] = result.command_path
+    if len(path) != 3:
+        return False
+    return path[0] == "root" and path[1] == "remote" and path[2] == "add"
+
+
+def test_6_missing_required_arg() -> bool:
+    """Test 6: missing required arg raises ValueError."""
+    root: Command = Command("root", "test command")
+    root.add_arg("filename", "the file", True)
+    raised: bool = False
+    try:
+        parse(root, [])
+    except ValueError:
+        raised = True
+    return raised
+
+
+def test_7_unknown_option() -> bool:
+    """Test 7: unknown option raises ValueError."""
+    root: Command = Command("root", "test command")
+    raised: bool = False
+    try:
+        parse(root, ["--unknown-flag"])
+    except ValueError:
+        raised = True
+    return raised
+
+
+def test_8_make_argv() -> bool:
+    """Test 8: make_argv respects double-quoted strings."""
+    tokens: list[str] = make_argv('run "my file.tg" --verbose')
+    if len(tokens) != 3:
+        return False
+    return tokens[0] == "run" and tokens[1] == "my file.tg" and tokens[2] == "--verbose"
+
+
+def main() -> int:
+    passed: int = 0
+    failed: int = 0
+
+    if test_1_flag_parse():
+        passed = passed + 1
+        print("PASS: 1_flag_parse")
+    else:
+        failed = failed + 1
+        print("FAIL: 1_flag_parse")
+
+    if test_2_option_with_value():
+        passed = passed + 1
+        print("PASS: 2_option_with_value")
+    else:
+        failed = failed + 1
+        print("FAIL: 2_option_with_value")
+
+    if test_3_short_option():
+        passed = passed + 1
+        print("PASS: 3_short_option")
+    else:
+        failed = failed + 1
+        print("FAIL: 3_short_option")
+
+    if test_4_positional_arg():
+        passed = passed + 1
+        print("PASS: 4_positional_arg")
+    else:
+        failed = failed + 1
+        print("FAIL: 4_positional_arg")
+
+    if test_5_subcommand_routing():
+        passed = passed + 1
+        print("PASS: 5_subcommand_routing")
+    else:
+        failed = failed + 1
+        print("FAIL: 5_subcommand_routing")
+
+    if test_6_missing_required_arg():
+        passed = passed + 1
+        print("PASS: 6_missing_required_arg")
+    else:
+        failed = failed + 1
+        print("FAIL: 6_missing_required_arg")
+
+    if test_7_unknown_option():
+        passed = passed + 1
+        print("PASS: 7_unknown_option")
+    else:
+        failed = failed + 1
+        print("FAIL: 7_unknown_option")
+
+    if test_8_make_argv():
+        passed = passed + 1
+        print("PASS: 8_make_argv")
+    else:
+        failed = failed + 1
+        print("FAIL: 8_make_argv")
+
+    total: int = passed + failed
+    print(str(passed) + "/" + str(total) + " tests passed")
+
+    if failed > 0:
+        return 1
+    return 0
+
+
+sys.exit(main())

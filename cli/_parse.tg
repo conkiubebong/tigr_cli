@@ -1,0 +1,256 @@
+"""Argument parsing internals for the cli module."""
+
+import sys
+from ._help import format_help
+
+
+class Arg:
+    """Positional argument descriptor."""
+    name: str
+    help: str
+    required: bool
+
+    def __init__(self, name: str, help: str = "", required: bool = True) -> None:
+        self.name = name
+        self.help = help
+        self.required = required
+
+
+class Option:
+    """Named option: --name VALUE or --flag."""
+    name: str
+    short: str
+    help: str
+    default: str
+    is_flag: bool
+    required: bool
+
+    def __init__(self, name: str, short: str = "", help: str = "", default: str = "", is_flag: bool = False, required: bool = False) -> None:
+        self.name = name
+        self.short = short
+        self.help = help
+        self.default = default
+        self.is_flag = is_flag
+        self.required = required
+
+
+class Command:
+    """A CLI command with positional args, named options, and subcommands."""
+    name: str
+    help: str
+    args: list[Arg]
+    options: list[Option]
+
+    def __init__(self, name: str, help: str = "") -> None:
+        self.name = name
+        self.help = help
+        self.args = []
+        self.options = []
+        self.subcommands = []
+
+    def add_arg(self, name: str, help: str = "", required: bool = True) -> None:
+        self.args.append(Arg(name, help, required))
+
+    def add_option(self, name: str, short: str = "", help: str = "", default: str = "", is_flag: bool = False, required: bool = False) -> None:
+        self.options.append(Option(name, short, help, default, is_flag, required))
+
+    def add_subcommand(self, name: str, help: str = "") -> None:
+        sub: Command = Command(name, help)
+        self.subcommands.append(sub)
+
+
+class ParseResult:
+    """Result of parsing argv against a Command tree."""
+    command_path: list[str]
+    args: dict[str, str]
+    options: dict[str, str]
+    remaining: list[str]
+
+    def __init__(self) -> None:
+        self.command_path = []
+        self.args = {}
+        self.options = {}
+        self.remaining = []
+
+
+def _find_opt_idx_by_name(options: list[Option], name: str) -> int:
+    i: int = 0
+    while i < len(options):
+        if options[i].name == name:
+            return i
+        i += 1
+    return -1
+
+
+def _find_opt_idx_by_short(options: list[Option], short: str) -> int:
+    i: int = 0
+    while i < len(options):
+        if options[i].short == short:
+            return i
+        i += 1
+    return -1
+
+
+def _find_subcmd_idx(subcommands: list[Command], name: str) -> int:
+    i: int = 0
+    while i < len(subcommands):
+        if subcommands[i].name == name:
+            return i
+        i += 1
+    return -1
+
+
+def _find_root_opt_idx(root: Command, name: str) -> int:
+    i: int = 0
+    while i < len(root.options):
+        if root.options[i].name == name:
+            return i
+        i += 1
+    return -1
+
+
+def _copy_str_list(src: list[str]) -> list[str]:
+    result: list[str] = []
+    for item in src:
+        result.append(item)
+    return result
+
+
+def _apply_defaults(cmd, result: ParseResult) -> None:
+    for dopt in cmd.options:
+        if dopt.is_flag:
+            if dopt.name not in result.options:
+                result.options[dopt.name] = "false"
+        elif dopt.default != "":
+            if dopt.name not in result.options:
+                result.options[dopt.name] = dopt.default
+
+
+def _do_parse(cmd, argv: list[str], result: ParseResult, path: list[str], root) -> None:
+    result.command_path = _copy_str_list(path)
+    _apply_defaults(cmd, result)
+
+    i: int = 0
+    arg_idx: int = 0
+    past_sep: bool = False
+
+    while i < len(argv):
+        token: str = argv[i]
+
+        if past_sep:
+            result.remaining.append(token)
+            i += 1
+            continue
+
+        if token == "--":
+            past_sep = True
+            i += 1
+            continue
+
+        if token == "--help" or token == "-h":
+            print(format_help(cmd, path))
+            sys.exit(0)
+
+        if token == "--version":
+            ver_idx: int = _find_root_opt_idx(root, "version")
+            if ver_idx >= 0:
+                print(root.options[ver_idx].default)
+                sys.exit(0)
+
+        if token.startswith("--"):
+            raw: str = token[2:]
+            eq: int = raw.find("=")
+            if eq >= 0:
+                opt_name: str = raw[:eq]
+                opt_val: str = raw[eq + 1:]
+                opt_idx: int = _find_opt_idx_by_name(cmd.options, opt_name)
+                if opt_idx < 0:
+                    raise ValueError("unknown option: --" + opt_name)
+                result.options[cmd.options[opt_idx].name] = opt_val
+            else:
+                opt_idx = _find_opt_idx_by_name(cmd.options, raw)
+                if opt_idx < 0:
+                    raise ValueError("unknown option: --" + raw)
+                if cmd.options[opt_idx].is_flag:
+                    result.options[cmd.options[opt_idx].name] = "true"
+                else:
+                    i += 1
+                    if i >= len(argv):
+                        raise ValueError("option --" + raw + " requires a value")
+                    result.options[cmd.options[opt_idx].name] = argv[i]
+        elif token.startswith("-") and len(token) == 2:
+            short: str = token[1]
+            opt_sidx: int = _find_opt_idx_by_short(cmd.options, short)
+            if opt_sidx < 0:
+                raise ValueError("unknown option: -" + short)
+            if cmd.options[opt_sidx].is_flag:
+                result.options[cmd.options[opt_sidx].name] = "true"
+            else:
+                i += 1
+                if i >= len(argv):
+                    raise ValueError("option -" + short + " requires a value")
+                result.options[cmd.options[opt_sidx].name] = argv[i]
+        else:
+            sub_idx: int = _find_subcmd_idx(cmd.subcommands, token)
+            if sub_idx >= 0:
+                _recurse_sub(cmd, argv, result, path, root, sub_idx, i + 1)
+                return
+            if arg_idx < len(cmd.args):
+                result.args[cmd.args[arg_idx].name] = token
+                arg_idx += 1
+            else:
+                result.remaining.append(token)
+
+        i += 1
+
+    j: int = arg_idx
+    while j < len(cmd.args):
+        if cmd.args[j].required:
+            raise ValueError("missing required argument: " + cmd.args[j].name)
+        j += 1
+
+    for ropt in cmd.options:
+        if ropt.required and ropt.name not in result.options:
+            raise ValueError("missing required option: --" + ropt.name)
+
+
+def _recurse_sub(cmd, argv: list[str], result: ParseResult, path: list[str], root, sub_idx: int, start: int) -> None:
+    new_path: list[str] = _copy_str_list(path)
+    new_path.append(cmd.subcommands[sub_idx].name)
+    rest: list[str] = argv[start:]
+    _do_parse(cmd.subcommands[sub_idx], rest, result, new_path, root)
+
+
+def parse(root: Command, argv: list[str]) -> ParseResult:
+    """Parse argv against the command tree rooted at root.
+
+    Raises ValueError on unknown option or missing required arg/option.
+    --help at any level prints help and exits with code 0.
+    --version prints version and exits if root has a version option.
+    """
+    result: ParseResult = ParseResult()
+    path: list[str] = [root.name]
+    _do_parse(root, argv, result, path, root)
+    return result
+
+
+def make_argv(s: str) -> list[str]:
+    """Split a command string into argv tokens, respecting double-quoted strings."""
+    tokens: list[str] = []
+    current: str = ""
+    in_quote: bool = False
+    i: int = 0
+    while i < len(s):
+        ch: str = s[i]
+        if ch == "\"":
+            in_quote = not in_quote
+        elif ch == " " and not in_quote:
+            if len(current) > 0:
+                tokens.append(current)
+                current = ""
+        else:
+            current += ch
+        i += 1
+    if len(current) > 0:
+        tokens.append(current)
+    return tokens

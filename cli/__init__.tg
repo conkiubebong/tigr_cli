@@ -1,0 +1,7 @@
+"""Command-line argument parsing for Tigr.
+
+Provides: Arg, Option, Command, ParseResult, parse, format_help, make_argv.
+"""
+
+from ._parse import Arg, Option, Command, ParseResult, parse, make_argv
+from ._help import format_help

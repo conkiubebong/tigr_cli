@@ -1,0 +1,8 @@
+{
+  "name": "tigr-cli",
+  "description": "Command-line argument parsing for Tigr: subcommands, flags, options, help text and --version. Port of click/argparse.",
+  "latest": "",
+  "versions": {},
+  "imports": ["cli"],
+  "verified_targets": []
+}

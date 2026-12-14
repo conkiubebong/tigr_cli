@@ -1,15 +1,6 @@
 # tigr-cli
 
-Command-line argument parsing for Tigr. Port of Python's `click` / `argparse`.
-
-## Features
-
-- Positional arguments, named options (`--name VALUE`), and flags (`--flag`)
-- Short options (`-n VALUE`)
-- Nested subcommands with automatic routing
-- `--help` at any level prints usage and exits
-- `--version` prints version and exits (when a `version` option is defined)
-- `make_argv` helper to split a command string respecting quoted tokens
+Command-line argument parsing for Tigr, a port of Python's `click` / `argparse`: positional arguments, long and short options, flags, nested subcommands, `--help` and `--version`.
 
 ## Install
 
@@ -17,20 +8,32 @@ Command-line argument parsing for Tigr. Port of Python's `click` / `argparse`.
 daomai install tigr-cli
 ```
 
-## Usage
+## Quick start
 
 ```tigr
-from cli import Arg, Option, Command, parse, make_argv
+import sys
+from cli import Command, ParseResult, parse
 
-root = Command("mytool", "My CLI tool")
-root.add_option(Option("verbose", "v", "enable verbose output", "", True, False))
-root.add_option(Option("output", "o", "output file", "out.txt", False, False))
+def main() -> None:
+    root: Command = Command("mytool", "My CLI tool")
+    root.add_option("verbose", "v", "enable verbose output", "", True)
+    root.add_option("output", "o", "output file", "out.txt")
 
-result = parse(root, sys.argv[1:])
-if result.options["verbose"] == "true":
-    print("verbose mode")
+    argv: list[str] = sys.argv[1:]
+    result: ParseResult = parse(root, argv)
+    if result.options["verbose"] == "true":
+        print("verbose mode")
+    print(result.options["output"])
+
+main()
 ```
 
-## License
+## Imports
 
-Apache 2.0 or MIT, at your option.
+| Import | Gives | Page |
+|---|---|---|
+| `cli` | `Command`, `Arg`, `Option` | [Defining commands](cli/docs/commands.md) |
+| `cli` | `parse`, `ParseResult`, `make_argv` | [Parsing](cli/docs/parsing.md) |
+| `cli` | `format_help` | [Help and version](cli/docs/help-and-version.md) |
+
+Full index: [cli/docs/README.md](cli/docs/README.md). Licence: MIT or Apache-2.0.

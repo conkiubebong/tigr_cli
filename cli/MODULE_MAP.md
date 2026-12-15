@@ -2,7 +2,7 @@
 
 ## Capabilities
 
-Install `tigr-cli` with `daomai install tigr-cli` and import `cli`.
+Install `tigr_cli` with `daomai install tigr_cli` and import `cli`.
 No external dependencies — pure Tigr.
 
 | Task | Public API | Source |

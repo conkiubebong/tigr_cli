@@ -1,11 +1,11 @@
-# tigr-cli
+# tigr_cli
 
 Command-line argument parsing for Tigr, a port of Python's `click` / `argparse`: positional arguments, long and short options, flags, nested subcommands, `--help` and `--version`.
 
 ## Install
 
 ```
-daomai install tigr-cli
+daomai install tigr_cli
 ```
 
 ## Quick start

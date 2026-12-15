@@ -3,7 +3,7 @@
 `cli` parses command-line arguments: positional arguments, named options, flags, nested subcommands and generated help text. It is written in pure Tigr and has no dependencies.
 
 ```
-daomai install tigr-cli
+daomai install tigr_cli
 ```
 
 | Page | Covers |

@@ -1,6 +1,10 @@
 {
   "name": "tigr_cli",
   "description": "Command-line argument parsing for Tigr: subcommands, flags, options, help text and --version. Port of click/argparse.",
+  "summary": "Command-line argument parsing with subcommands, flags, options, help text and --version, a port of click/argparse.",
+  "domain": "system-os",
+  "use_when": "Parse sys.argv into options, flags and subcommands with generated help text.",
+  "keywords": ["cli", "argparse", "click", "arguments", "subcommands", "flags", "options", "help"],
   "latest": "v0.2.0",
   "versions": {
     "v0.1.0": {

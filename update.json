@@ -1,17 +1,25 @@
 {
   "name": "tigr_cli",
   "description": "Command-line argument parsing for Tigr: subcommands, flags, options, help text and --version. Port of click/argparse.",
-  "latest": "v0.1.0",
+  "latest": "v0.2.0",
   "versions": {
     "v0.1.0": {
       "url": "https://github.com/conkiubebong/tigr-cli/releases/download/v0.1.0/tigr-cli-v0.1.0.zip",
       "sha256": "2f2237180f4b12d1a08fb1d1b528173739163eb473800dd720ffa6bbbd75ca52",
       "date": "2026-12-12",
       "dependencies": []
+    },
+    "v0.2.0": {
+      "url": "https://github.com/conkiubebong/tigr_cli/releases/download/v0.2.0/tigr_cli-v0.2.0.zip",
+      "sha256": "2ec02a02aa8767d299361a25481f6bd71c3cc8223b299c51eb17dc833e67107e",
+      "date": "2026-12-15",
+      "dependencies": {}
     }
   },
   "imports": [
     "cli"
   ],
-  "verified_targets": []
+  "verified_targets": [
+    "windows-x64"
+  ]
 }
